@@ -19,6 +19,7 @@ export function ReelsFeed() {
 
   return (
     <section
+      className={styles.section}
       aria-labelledby='reels-heading'
       aria-busy={load.status === 'LOADING'}
     >

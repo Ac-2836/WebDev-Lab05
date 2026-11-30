@@ -39,7 +39,7 @@ export function AppShell() {
         </nav>
         <ThemeToggle theme={theme} />
       </header>
-      <main className={styles.main}>
+      <main>
         <Panel />
       </main>
     </>

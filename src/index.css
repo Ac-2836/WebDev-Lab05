@@ -37,7 +37,19 @@ body {
   color: var(--text);
 }
 
+/* Column that fills the viewport, so a panel can take exactly the space
+   left under the header (the reels feed) without guessing its height. */
+#root {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
 main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  width: 100%;
   max-width: 1440px;
   margin: 0 auto;
   padding: 1rem;

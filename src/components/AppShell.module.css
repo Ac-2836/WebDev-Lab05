@@ -32,7 +32,3 @@
 .header > button {
   margin-left: auto;
 }
-
-.main {
-  min-height: calc(100dvh - 4rem);
-}
