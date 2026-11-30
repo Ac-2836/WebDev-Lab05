@@ -98,3 +98,30 @@
   1280x860, 375x812 and 375x667; action bar bottom inside the feed at every
   size; reel 1 autoplays, the others stay paused; no horizontal scroll on
   any tab. `npm test` 34/34.
+
+## AI Failure 04: Reel list order depends on equal createdAt values
+
+- **AI Prompt:** Task 2.2: `GET /api/v2/reels` lists reels; seed the
+  sample reels.
+- **AI Generated Code:** `server/reels/routes.js` (commit `08c4ee5`) sorts
+  with `.sort({ createdAt: 1 })` only, while `server/reels/seed.js` inserts
+  all reels in one `insertMany`, so they get the same or nearly the same
+  `createdAt` (3 of 4 share `2026-11-30T17:09:01.520Z`).
+- **Risk:** MongoDB does not define an order between equal sort keys, so the
+  feed showed the reels out of seed order (Beryl #4 before Miramar #2), and
+  the order the client sees can differ from a later request. An action
+  keyed by list position (a test, or an agent that says "endorse the third
+  reel") can hit the wrong reel.
+- **Detection Method / DevTools Proof:** Found during Task 3.8: the
+  screenshot of "reel 3 endorsed" showed the count on a different reel.
+  `db.evidencereels.find()` showed the shared `createdAt`, and
+  `GET /api/v2/reels` returned `Himass handcam, TanVuu Beryl, Himass M416,
+  TanVuu handcam` instead of the seed order.
+- **Engineering Refactor / Manual Fix:** Tie-break on the primary key:
+  `.sort({ createdAt: 1, _id: 1 })`; ObjectIds grow in insert order. New
+  regression test inserts six reels with one fixed `createdAt` and expects
+  insertion order; it fails on the old sort and passes on the new one
+  (commit `8d97343`).
+- **Verification Evidence:** `npm test` 35/35. Three consecutive
+  `GET /api/v2/reels` calls on the restarted API return the seed order
+  (Erangel, Miramar, M416, Beryl).
