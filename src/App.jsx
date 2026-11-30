@@ -1,7 +1,10 @@
+import { AppProvider } from './context/AppProvider.jsx';
+import { AppShell } from './components/AppShell.jsx';
+
 export function App() {
   return (
-    <main>
-      <h1>Lab 05</h1>
-    </main>
+    <AppProvider>
+      <AppShell />
+    </AppProvider>
   );
 }
