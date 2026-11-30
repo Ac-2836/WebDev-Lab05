@@ -1,0 +1,167 @@
+import { useEffect, useId, useState } from 'react';
+import { signInWithPopup, signOut } from 'firebase/auth';
+import { LogIn, LogOut, Send } from 'lucide-react';
+import { fetchMessages, postMessage } from '../api/chat.js';
+import { useAppDispatch, useAppState } from '../context/AppProvider.jsx';
+import { useAuthUser } from '../hooks/useAuthUser.js';
+import { useRealtimeRoom } from '../hooks/useRealtimeRoom.js';
+import { auth, googleProvider } from '../lib/firebase.js';
+import styles from './ChatWorkspace.module.css';
+
+export const ROOMS = [
+  { id: 'appeal-hub', label: 'Community Appeal Hub' },
+  { id: 'hen-ho', label: 'Hẹn Hò Nhưng Không Yêu' },
+];
+const TEXT_MAX = 500;
+
+export function ChatWorkspace() {
+  const { activeRoom, messages } = useAppState();
+  const dispatch = useAppDispatch();
+  const user = useAuthUser();
+  const [load, setLoad] = useState({ status: 'LOADING' });
+
+  useRealtimeRoom(activeRoom);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setLoad({ status: 'LOADING' });
+    fetchMessages(activeRoom, controller.signal)
+      .then((list) => {
+        dispatch({ type: 'SET_MESSAGES', messages: list });
+        setLoad({ status: 'SUCCESS' });
+      })
+      .catch((err) => {
+        if (controller.signal.aborted) return;
+        setLoad({ status: 'ERROR', error: err.message });
+      });
+    return () => controller.abort();
+  }, [activeRoom, dispatch]);
+
+  const room = ROOMS.find((r) => r.id === activeRoom) ?? ROOMS[0];
+
+  return (
+    <section className={styles.workspace} aria-labelledby='chat-heading'>
+      <h2 id='chat-heading'>Real-time chat</h2>
+      <div className={styles.layout}>
+        <nav aria-label='Rooms'>
+          <ul className={styles.rooms}>
+            {ROOMS.map((r) => (
+              <li key={r.id}>
+                <button
+                  type='button'
+                  aria-pressed={r.id === activeRoom}
+                  onClick={() => dispatch({ type: 'SET_ROOM', roomId: r.id })}
+                >
+                  {r.label}
+                </button>
+              </li>
+            ))}
+          </ul>
+          <AuthPanel user={user} />
+        </nav>
+        <article className={styles.room} aria-labelledby='room-heading'>
+          <h3 id='room-heading'>{room.label}</h3>
+          {load.status === 'ERROR' && (
+            <p role='alert'>Could not load messages: {load.error}</p>
+          )}
+          <ol
+            className={styles.log}
+            aria-live='polite'
+            aria-busy={load.status === 'LOADING'}
+            aria-label={`Messages in ${room.label}`}
+          >
+            {messages.map((m) => (
+              <li key={m._id}>
+                <p className={styles.meta}>
+                  <strong>{m.senderName}</strong>{' '}
+                  <time dateTime={m.createdAt}>
+                    {new Date(m.createdAt).toLocaleTimeString()}
+                  </time>
+                </p>
+                <p className={styles.text}>{m.text}</p>
+              </li>
+            ))}
+          </ol>
+          <Composer roomId={activeRoom} signedIn={Boolean(user)} />
+        </article>
+      </div>
+    </section>
+  );
+}
+
+function AuthPanel({ user }) {
+  const [error, setError] = useState('');
+  if (user === undefined) return <p aria-busy='true'>Checking sign-in…</p>;
+
+  const signIn = () =>
+    signInWithPopup(auth, googleProvider).catch((err) =>
+      setError(err.message)
+    );
+
+  return (
+    <p className={styles.auth}>
+      {user ? (
+        <>
+          Signed in as <strong>{user.displayName ?? user.email}</strong>
+          <button type='button' onClick={() => signOut(auth)}>
+            <LogOut aria-hidden='true' /> Sign out
+          </button>
+        </>
+      ) : (
+        <button type='button' onClick={signIn}>
+          <LogIn aria-hidden='true' /> Sign in with Google
+        </button>
+      )}
+      {error && <span role='alert'>{error}</span>}
+    </p>
+  );
+}
+
+function Composer({ roomId, signedIn }) {
+  const dispatch = useAppDispatch();
+  const id = useId();
+  const [text, setText] = useState('');
+  const [send, setSend] = useState({ status: 'IDLE' });
+  const trimmed = text.trim();
+  const invalid = !trimmed || trimmed.length > TEXT_MAX;
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (invalid) return;
+    setSend({ status: 'SENDING' });
+    try {
+      const saved = await postMessage(roomId, trimmed);
+      // Show it now; the stream echo with the same _id is dropped.
+      dispatch({ type: 'APPEND_MESSAGE', payload: saved });
+      setText('');
+      setSend({ status: 'IDLE' });
+    } catch (err) {
+      setSend({ status: 'ERROR', error: err.message });
+    }
+  };
+
+  return (
+    <form className={styles.composer} onSubmit={handleSubmit}>
+      <fieldset disabled={!signedIn || send.status === 'SENDING'}>
+        <label htmlFor={id}>
+          {signedIn ? 'Message' : 'Sign in to send a message'}
+        </label>
+        <p className={styles.row}>
+          <input
+            id={id}
+            value={text}
+            maxLength={TEXT_MAX}
+            autoComplete='off'
+            onChange={(e) => setText(e.target.value)}
+          />
+          <button type='submit' disabled={invalid} aria-label='Send message'>
+            <Send aria-hidden='true' />
+          </button>
+        </p>
+      </fieldset>
+      {send.status === 'ERROR' && (
+        <p role='alert'>Message not sent: {send.error}</p>
+      )}
+    </form>
+  );
+}
