@@ -70,3 +70,31 @@
 - **Verification Evidence:** axe rerun: 0 violations on Evidence, Reels and
   Chat across 375px / 1350px and dark / light (12 scans). Keyboard check:
   focus the log, press End, `scrollTop` 0 -> 1028. `npm test` 34/34.
+
+## AI Failure 03: Reels feed height guessed with a fixed offset
+
+- **AI Prompt:** Task 2.3: `100dvh` vertical reels feed with
+  `scroll-snap-type: y mandatory`, `object-fit: cover`, responsive 375px to
+  1440px.
+- **AI Generated Code:** `src/components/Reels.module.css` (commit
+  `613e25b`) set `.feed { height: calc(100dvh - 9rem); }`. The 9rem was a
+  guess for "header + heading + padding" and was never measured; the header
+  wraps to two lines below about 560px, so the real offset changes with the
+  width.
+- **Risk:** The feed is taller than the space left on screen, so the page
+  itself scrolls and the reel's action bar (playback and Endorse) sits on or
+  under the bottom edge. A reel that never reaches 75% visibility would also
+  never autoplay on a short screen.
+- **Detection Method / DevTools Proof:** Found while taking the Task 3.8
+  screenshots: the Endorse button touched the bottom edge at 1280x860.
+  Measured on the production build:
+  `document.documentElement.scrollHeight - innerHeight` = 25 px at
+  1280x860 and 57 px at 375x812 / 375x667 (header 61 px vs 93 px).
+- **Engineering Refactor / Manual Fix:** No magic number: `#root` is a
+  `min-height: 100dvh` flex column, `main` and the reels `<section>` grow
+  with `flex: 1`, and the feed takes the rest with `flex: 1 1 0`
+  (`min-height: 320px` as a floor) (commit `2bd8ed7`).
+- **Verification Evidence:** Reels tab page overflow 0 px at 1440x900,
+  1280x860, 375x812 and 375x667; action bar bottom inside the feed at every
+  size; reel 1 autoplays, the others stay paused; no horizontal scroll on
+  any tab. `npm test` 34/34.
