@@ -1,4 +1,5 @@
 import { useAppDispatch, useAppState } from '../context/AppProvider.jsx';
+import { useWebMcpTools } from '../hooks/useWebMcpTools.js';
 import { ChatWorkspace } from './ChatWorkspace.jsx';
 import { EvidenceGrid } from './EvidenceGrid.jsx';
 import { ReelsFeed } from './ReelsFeed.jsx';
@@ -14,6 +15,7 @@ const TABS = [
 export function AppShell() {
   const { theme, activeTab } = useAppState();
   const dispatch = useAppDispatch();
+  useWebMcpTools();
   const { Panel } = TABS.find((t) => t.id === activeTab) ?? TABS[0];
 
   return (

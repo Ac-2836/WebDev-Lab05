@@ -3,16 +3,12 @@ import { signInWithPopup, signOut } from 'firebase/auth';
 import { LogIn, LogOut, Send } from 'lucide-react';
 import { fetchMessages, postMessage } from '../api/chat.js';
 import { useAppDispatch, useAppState } from '../context/AppProvider.jsx';
+import { ROOMS, TEXT_MAX } from '../data/rooms.js';
 import { useAuthUser } from '../hooks/useAuthUser.js';
 import { useRealtimeRoom } from '../hooks/useRealtimeRoom.js';
 import { auth, googleProvider } from '../lib/firebase.js';
 import styles from './ChatWorkspace.module.css';
 
-export const ROOMS = [
-  { id: 'appeal-hub', label: 'Community Appeal Hub' },
-  { id: 'hen-ho', label: 'Hẹn Hò Nhưng Không Yêu' },
-];
-const TEXT_MAX = 500;
 
 export function ChatWorkspace() {
   const { activeRoom, messages } = useAppState();
