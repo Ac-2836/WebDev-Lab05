@@ -44,3 +44,29 @@
   4 room switches + leave Chat + return: 0 console errors or warnings,
   6 sockets opened over the session, 1 open at the end; 10 messages still
   arrive on a single socket.
+
+## AI Failure 02: Scrollable chat log cannot be reached by keyboard
+
+- **AI Prompt:** Task 3.5: realtime chat workspace; WCAG 2.2 AA, new
+  messages announced with `aria-live="polite"`.
+- **AI Generated Code:** `src/components/ChatWorkspace.jsx` (commit
+  `f311606`) renders the message log as
+  `<ol className={styles.log} aria-live='polite' aria-label=...>` while the
+  CSS gives it a fixed height (`clamp(240px, 55dvh, 640px)`) and
+  `overflow-y: auto`. The list holds only text, so nothing inside it can
+  take focus, and the list itself was not focusable.
+- **Risk:** Keyboard-only users cannot scroll back through the room history
+  (WCAG 2.1.1 Keyboard). axe rates it serious, so the WCAG 2.2 AA target of
+  the rubric is missed on the Chat tab.
+- **Detection Method / DevTools Proof:** Found during Task 3.8. Lighthouse
+  navigation mode only audits the first tab (Evidence, 100/100/100), so the
+  Chat and Reels tabs were scanned with axe-core 4.14.1 (the engine behind
+  Lighthouse Accessibility) through Playwright on the production build:
+  `scrollable-region-focusable (serious) x1: ol` on Chat, at 375px and
+  1350px, dark and light theme. Evidence and Reels had 0 violations.
+- **Engineering Refactor / Manual Fix:** `tabIndex={0}` on the `<ol>`; it
+  already has an accessible name (`aria-label`), and the global
+  `:focus-visible` outline shows the focus (commit `fb21e79`).
+- **Verification Evidence:** axe rerun: 0 violations on Evidence, Reels and
+  Chat across 375px / 1350px and dark / light (12 scans). Keyboard check:
+  focus the log, press End, `scrollTop` 0 -> 1028. `npm test` 34/34.
