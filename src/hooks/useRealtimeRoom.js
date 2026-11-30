@@ -33,7 +33,9 @@ export function useRealtimeRoom(roomId) {
     return () => {
       channel.unbind_all();
       pusher.unsubscribe(channelName);
-      pusher.disconnect();
+      // pusher-js writes frames on a 0 ms timer; closing in the same tick
+      // sends the unsubscribe frame into a closing socket. Queue after it.
+      setTimeout(() => pusher.disconnect(), 0);
     };
   }, [roomId, dispatch]);
 }

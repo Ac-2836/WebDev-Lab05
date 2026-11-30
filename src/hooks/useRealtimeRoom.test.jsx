@@ -81,7 +81,7 @@ describe('useRealtimeRoom', () => {
     expect(screen.getAllByRole('listitem')).toHaveLength(1);
   });
 
-  it('tears down fully when the room changes and on unmount', () => {
+  it('tears down fully when the room changes and on unmount', async () => {
     const { rerender, unmount } = renderRoom('appeal-hub');
     rerender(
       <AppProvider>
@@ -91,12 +91,27 @@ describe('useRealtimeRoom', () => {
     const [first, second] = clients;
     expect(first.channel.unbind_all).toHaveBeenCalled();
     expect(first.unsubscribe).toHaveBeenCalledWith('room-appeal-hub');
-    expect(first.disconnect).toHaveBeenCalled();
+    await vi.waitFor(() => expect(first.disconnect).toHaveBeenCalled());
     expect(second.subscribe).toHaveBeenCalledWith('room-hen-ho');
 
     unmount();
     expect(second.channel.unbind_all).toHaveBeenCalled();
     expect(second.unsubscribe).toHaveBeenCalledWith('room-hen-ho');
-    expect(second.disconnect).toHaveBeenCalled();
+    await vi.waitFor(() => expect(second.disconnect).toHaveBeenCalled());
+  });
+
+  it('closes the socket only after the unsubscribe frame is queued', () => {
+    vi.useFakeTimers();
+    try {
+      const { unmount } = renderRoom('appeal-hub');
+      unmount();
+      // pusher-js sends frames on a 0 ms timer, so disconnect must wait.
+      expect(clients[0].unsubscribe).toHaveBeenCalled();
+      expect(clients[0].disconnect).not.toHaveBeenCalled();
+      vi.runAllTimers();
+      expect(clients[0].disconnect).toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
