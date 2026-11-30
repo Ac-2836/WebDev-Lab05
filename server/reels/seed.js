@@ -11,6 +11,6 @@ const REELS = [
 export async function seedReels() {
   if (await EvidenceReel.exists({})) return;
   await EvidenceReel.insertMany(
-    REELS.map((r, i) => ({ ...r, videoUrl: `/reels/reel-${i + 1}.mp4` }))
+    REELS.map((r, i) => ({ ...r, videoUrl: `/reels/reel-${i + 1}.webm` }))
   );
 }

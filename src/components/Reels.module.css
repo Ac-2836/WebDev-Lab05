@@ -1,0 +1,103 @@
+.feed {
+  height: calc(100dvh - 9rem);
+  overflow-y: scroll;
+  scroll-snap-type: y mandatory;
+  overscroll-behavior: contain;
+  border-radius: 12px;
+  background: #000;
+  max-width: 480px;
+  margin: 0 auto;
+}
+
+.reel {
+  position: relative;
+  height: 100%;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  overflow: hidden;
+  color: #fff;
+}
+
+.video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ticker {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  overflow: hidden;
+  background: rgb(0 0 0 / 60%);
+}
+
+.tickerTrack {
+  display: flex;
+  width: max-content;
+  margin: 0;
+  padding: 0.25rem 0;
+  white-space: nowrap;
+  animation: marquee 12s linear infinite;
+  will-change: transform;
+}
+
+.tickerTrack span {
+  padding-right: 1rem;
+}
+
+@keyframes marquee {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tickerTrack {
+    animation: none;
+    transform: none;
+  }
+}
+
+.title {
+  position: absolute;
+  left: 1rem;
+  right: 1rem;
+  bottom: 4.5rem;
+  margin: 0;
+  text-shadow: 0 1px 3px #000;
+}
+
+.actions {
+  position: absolute;
+  left: 1rem;
+  right: 1rem;
+  bottom: 0.5rem;
+  display: flex;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: #fff;
+  background: rgb(0 0 0 / 70%);
+  border-color: #ffffff80;
+}
+
+.error {
+  position: absolute;
+  left: 1rem;
+  right: 1rem;
+  bottom: 7rem;
+  margin: 0;
+  padding: 0.5rem;
+  background: #5c0a0d;
+}

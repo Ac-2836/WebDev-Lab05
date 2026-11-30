@@ -1,9 +1,13 @@
 import { useAppDispatch, useAppState } from '../context/AppProvider.jsx';
 import { EvidenceGrid } from './EvidenceGrid.jsx';
+import { ReelsFeed } from './ReelsFeed.jsx';
 import { ThemeToggle } from './ThemeToggle.jsx';
 import styles from './AppShell.module.css';
 
-const TABS = [{ id: 'evidence', label: 'Evidence', Panel: EvidenceGrid }];
+const TABS = [
+  { id: 'evidence', label: 'Evidence', Panel: EvidenceGrid },
+  { id: 'reels', label: 'Reels', Panel: ReelsFeed },
+];
 
 export function AppShell() {
   const { theme, activeTab } = useAppState();
