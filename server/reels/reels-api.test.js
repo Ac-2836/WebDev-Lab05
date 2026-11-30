@@ -55,6 +55,22 @@ describe('reels api', () => {
     expect(body[0].endorsements).toBe(0);
   });
 
+  it('keeps insertion order when createdAt values are equal', async () => {
+    const createdAt = new Date('2026-01-01T00:00:00Z');
+    const titles = ['A', 'B', 'C', 'D', 'E', 'F'];
+    await EvidenceReel.insertMany(
+      titles.map((title) => ({
+        title,
+        videoUrl: '/x.webm',
+        verticalRecoilDeg: 1,
+        createdAt,
+      })),
+      { timestamps: false }
+    );
+    const body = await (await fetch(`${base}/api/v2/reels`)).json();
+    expect(body.map((r) => r.title)).toEqual(titles.concat('Handcam POV'));
+  });
+
   it('increments endorsements by one', async () => {
     const res = await endorse(reel._id);
     expect(res.status).toBe(200);

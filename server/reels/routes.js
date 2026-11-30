@@ -5,7 +5,11 @@ export function createReelsRouter() {
   const router = Router();
 
   router.get('/api/v2/reels', async (req, res) => {
-    const reels = await EvidenceReel.find().sort({ createdAt: 1 }).lean();
+    // insertMany gives equal createdAt values; _id breaks the tie so every
+    // request returns the same order.
+    const reels = await EvidenceReel.find()
+      .sort({ createdAt: 1, _id: 1 })
+      .lean();
     res.status(200).json(reels);
   });
 
