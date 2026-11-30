@@ -60,8 +60,10 @@ export function ChatWorkspace() {
           {load.status === 'ERROR' && (
             <p role='alert'>Could not load messages: {load.error}</p>
           )}
+          {/* Scrollable region: tabIndex lets keyboard users scroll it. */}
           <ol
             className={styles.log}
+            tabIndex={0}
             aria-live='polite'
             aria-busy={load.status === 'LOADING'}
             aria-label={`Messages in ${room.label}`}
