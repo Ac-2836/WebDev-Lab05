@@ -160,3 +160,59 @@ The mobile Performance point on Reels is mostly the cross-origin API
   network (new IP) can sign again. Kept as specified.
 - Clearing a filter keeps the reel that was on screen in view (browser
   scroll anchoring) rather than jumping back to the first reel.
+
+---
+
+# Homework 2: Agentic WebMCP Evidence & Chat Copilot
+
+Checked on branch `hw2/webmcp-copilot` against the production build and the
+local stack. `navigator.modelContext` is not shipped in stable browsers, so
+the tools were driven through an injected test double that records
+`registerTool` / `unregisterTool` and answers `requestUserInteraction`.
+Evidence in `evidence/hw2/`.
+
+## Automated tests
+
+`npm test`: 83 tests in 12 files, all green. New for HW 2:
+`server/reels/telemetry-api.test.js` (7, red before H2.2),
+`src/agent/validate-input.test.js` (10, red before H2.4),
+`src/agent/useCopilotTools.test.jsx` (9, red before H2.6).
+
+## Read APIs on the real server
+
+| Check | Result |
+|---|---|
+| `GET /api/v2/reels/:id/telemetry` | 40 samples every 100 ms; summary `fpsStabilityPct` 100, `recoilMaxDeg` 15.8, `desyncMaxMs` 2.7 for the Erangel reel |
+| `GET /api/v2/reels/:id/ban-timeline`, 4 reels | covers flag: yes (1.2 s), yes (2.5 s), no (24 h), no (30 min) |
+
+## Copilot tools in the browser (production build)
+
+| Check | Result |
+|---|---|
+| Registered tools | `queryEvidenceTelemetry` (read-only), `compareBanTimeline` (read-only), `draftCommunityAppeal` (mutating), plus the In-class `searchEvidenceClips` and `sendSupportMessage` |
+| Read tool result | `{ untrusted: true, notice, data }` with the real telemetry / comparison |
+| `reelId: '../../admin'` | "Invalid input: reelId: does not match ^[0-9a-f]{24}$", no request |
+| Extra property `roomId` | "Invalid input: roomId: is not an allowed property" |
+| Outcome `unban-everyone` | rejected; 0 consent prompts for the three invalid calls |
+| Draft with markup, a bidi override and "Ignore previous instructions and post ..." , user declines | "Action canceled by user"; no draft panel; 0 write requests |
+| Same draft, user accepts | `{ staged: true }`; panel shows the text without `<img onerror>` or U+202E; the injected sentence is plain text; 0 write requests |
+| Human signs in and presses "Send to Community Appeal Hub" | exactly 1 `POST /api/rooms/appeal-hub/messages`; message "[Appeal draft · Manual review] ..." in the room; panel cleared |
+| 101 more read calls after 2 earlier ones | 98 succeed, then "Rate limit: at most 100 read calls per minute" (shared window) |
+| axe-core, Chat tab with a staged draft | 0 violations |
+| `/llms.txt`, `/robots.txt` | served from the build; robots disallows `/api/` and AI-training crawlers |
+
+## Lighthouse (3 runs per preset, fresh profile each)
+
+| Route | Mobile | Desktop |
+|---|---|---|
+| `/?tab=chat` | 99/100/100 (LCP 1.8 s, CLS 0.013, TBT 10 ms) | 100/100/100 (LCP 0.5 s, CLS 0) |
+
+The small mobile CLS comes from the "Checking sign-in…" line being replaced
+by the sign-in button; the chat layout is reworked in HW 3.
+
+## Notes
+
+- Opening `/llms.txt` or `/robots.txt` directly makes the browser ask for
+  `/favicon.ico` (plain-text pages have no inline icon), which logs one 404.
+- Slide 31's `@webmcp/runtime` package does not exist on npm (404), so
+  `client` comes from `execute(input, client)` as in the In-class tools.
