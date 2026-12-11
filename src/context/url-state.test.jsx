@@ -7,7 +7,12 @@ import {
 } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { AppProvider, useAppDispatch, useAppState } from './AppProvider.jsx';
-import { readTab, withTab } from './url-state.js';
+import {
+  readReelFilters,
+  readTab,
+  withReelFilters,
+  withTab,
+} from './url-state.js';
 
 describe('readTab / withTab', () => {
   it('reads a known tab and falls back to evidence', () => {
@@ -78,5 +83,43 @@ describe('AppProvider tab <-> URL', () => {
     window.history.replaceState(null, '', '/?tab=chat');
     act(() => window.dispatchEvent(new PopStateEvent('popstate')));
     expect(screen.getByRole('status').textContent).toBe('chat');
+  });
+});
+
+describe('reel filters in the URL', () => {
+  it('reads known filters and ignores unknown values', () => {
+    expect(readReelFilters('?player=himass&stage=grand-final')).toEqual({
+      player: 'himass',
+      stage: 'grand-final',
+    });
+    expect(readReelFilters('?player=bob&stage=finals')).toEqual({
+      player: '',
+      stage: '',
+    });
+  });
+
+  it('writes filters, drops empty ones and keeps the tab', () => {
+    expect(
+      withReelFilters('?tab=reels&stage=semi-final', {
+        player: 'tanvuu',
+        stage: '',
+      })
+    ).toBe('?tab=reels&player=tanvuu');
+  });
+
+  it('starts with the filters from the URL', () => {
+    window.history.replaceState(null, '', '/?tab=reels&player=tanvuu');
+    function Filters() {
+      const { reelFilters } = useAppState();
+      return <output>{JSON.stringify(reelFilters)}</output>;
+    }
+    render(
+      <AppProvider>
+        <Filters />
+      </AppProvider>
+    );
+    expect(screen.getByRole('status').textContent).toBe(
+      '{"player":"tanvuu","stage":""}'
+    );
   });
 });

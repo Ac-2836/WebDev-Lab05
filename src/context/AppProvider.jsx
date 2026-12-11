@@ -1,6 +1,11 @@
 import { createContext, useContext, useEffect, useReducer } from 'react';
 import { appReducer, initialState } from './app-reducer.js';
-import { readTab, withTab } from './url-state.js';
+import {
+  readReelFilters,
+  readTab,
+  withReelFilters,
+  withTab,
+} from './url-state.js';
 
 const AppStateContext = createContext(null);
 const AppDispatchContext = createContext(null);
@@ -8,6 +13,7 @@ const AppDispatchContext = createContext(null);
 const fromUrl = (state) => ({
   ...state,
   activeTab: readTab(window.location.search),
+  reelFilters: readReelFilters(window.location.search),
 });
 
 export function AppProvider({ children }) {
@@ -28,10 +34,20 @@ export function AppProvider({ children }) {
     );
   }, [state.activeTab]);
 
-  // URL -> state: back / forward switch tabs.
+  // Filters replace the current entry: a link, not a history step each.
   useEffect(() => {
-    const onPopState = () =>
-      dispatch({ type: 'SET_TAB', tab: readTab(window.location.search) });
+    const next = withReelFilters(window.location.search, state.reelFilters);
+    if (next === `?${new URLSearchParams(window.location.search)}`) return;
+    window.history.replaceState(null, '', next);
+  }, [state.reelFilters]);
+
+  // URL -> state: back / forward switch tabs and filters.
+  useEffect(() => {
+    const onPopState = () => {
+      const { search } = window.location;
+      dispatch({ type: 'SET_TAB', tab: readTab(search) });
+      dispatch({ type: 'SET_REEL_FILTERS', filters: readReelFilters(search) });
+    };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
