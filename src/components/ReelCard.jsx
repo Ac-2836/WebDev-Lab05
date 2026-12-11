@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
+import { signInWithPopup } from 'firebase/auth';
 import { Pause, Play, ThumbsUp } from 'lucide-react';
-import { endorseReel } from '../api/reels.js';
+import { signReel } from '../api/reels.js';
+import { auth, googleProvider } from '../lib/firebase.js';
 import styles from './Reels.module.css';
 
 export function ReelCard({ reel }) {
@@ -39,14 +41,17 @@ export function ReelCard({ reel }) {
   const handleEndorse = async () => {
     setSend({ status: 'SENDING' });
     try {
+      // Signing needs an account: the popup opens from this click.
+      if (!auth.currentUser) await signInWithPopup(auth, googleProvider);
+      const result = await signReel(reel._id);
       // The server's atomic count is the truth, so show what it returns.
-      const updated = await endorseReel(reel._id);
-      setEndorsements(updated.endorsements);
-      setSend({ status: 'IDLE' });
+      if (result.reel) setEndorsements(result.reel.endorsements);
+      setSend({ status: result.status });
     } catch (err) {
       setSend({ status: 'ERROR', error: err.message });
     }
   };
+  const signed = send.status === 'SIGNED' || send.status === 'ALREADY';
 
   const ticker = `${reel.title} • ${reel.fps} FPS • vertical recoil ${
     reel.verticalRecoilDeg
@@ -88,12 +93,18 @@ export function ReelCard({ reel }) {
         <button
           type='button'
           onClick={handleEndorse}
+          disabled={signed}
           aria-busy={send.status === 'SENDING'}
         >
-          <ThumbsUp aria-hidden='true' /> Endorse{' '}
+          <ThumbsUp aria-hidden='true' /> {signed ? 'Endorsed' : 'Endorse'}{' '}
           <output aria-live='polite'>{endorsements}</output>
         </button>
       </p>
+      {send.status === 'ALREADY' && (
+        <p className={styles.error} role='status'>
+          You have already endorsed this reel.
+        </p>
+      )}
       {send.status === 'ERROR' && (
         <p className={styles.error} role='alert'>
           Endorsement failed: {send.error}

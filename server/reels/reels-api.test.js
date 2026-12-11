@@ -11,8 +11,8 @@ import { seedReels } from './seed.js';
 // Contract: createReelsRouter() exposes
 //   GET   /api/v2/reels              200 [{ _id, title, videoUrl, fps,
 //                                         verticalRecoilDeg, endorsements }]
-//   PATCH /api/v2/reels/:id/endorse  200 updated reel (endorsements + 1)
-//                                    404 unknown id, 400 malformed id
+// The In-class PATCH .../endorse route was replaced in HW 1 by the
+// idempotent signatures endpoint (signatures-api.test.js).
 // Telemetry fields every reel needs since HW 1 (H1.2).
 const CASE = { player: 'himass', stage: 'grand-final', zone: 'SEA' };
 
@@ -47,9 +47,6 @@ beforeEach(async () => {
   });
 });
 
-const endorse = (id) =>
-  fetch(`${base}/api/v2/reels/${id}/endorse`, { method: 'PATCH' });
-
 describe('reels api', () => {
   it('lists reels with numeric endorsements', async () => {
     const res = await fetch(`${base}/api/v2/reels`);
@@ -75,32 +72,6 @@ describe('reels api', () => {
     );
     const body = await (await fetch(`${base}/api/v2/reels`)).json();
     expect(body.map((r) => r.title)).toEqual(titles.concat('Handcam POV'));
-  });
-
-  it('increments endorsements by one', async () => {
-    const res = await endorse(reel._id);
-    expect(res.status).toBe(200);
-    expect((await res.json()).endorsements).toBe(1);
-  });
-
-  it('answers 404 for an unknown id', async () => {
-    const res = await endorse(new mongoose.Types.ObjectId());
-    expect(res.status).toBe(404);
-    expect(await res.json()).toEqual({ error: 'Reel not found' });
-  });
-
-  it('answers 400 for a malformed id', async () => {
-    const res = await endorse('not-an-id');
-    expect(res.status).toBe(400);
-  });
-
-  it('loses no update under 25 parallel endorsements', async () => {
-    const results = await Promise.all(
-      Array.from({ length: 25 }, () => endorse(reel._id))
-    );
-    expect(results.every((r) => r.status === 200)).toBe(true);
-    const stored = await EvidenceReel.findById(reel._id).lean();
-    expect(stored.endorsements).toBe(25);
   });
 
   it('rejects an unknown player, stage or zone', async () => {
