@@ -38,7 +38,9 @@ describe('calcZoneDelta', () => {
     const expected = Math.round((14.2 - ZONE_BASELINE_DEG.SEA) * 10) / 10;
     expect(calcZoneDelta(14.2, 'SEA')).toBe(expected);
     expect(calcZoneDelta(ZONE_BASELINE_DEG.EU, 'EU')).toBe(0);
-    expect(calcZoneDelta(ZONE_BASELINE_DEG.NA - 1.25, 'NA')).toBe(-1.3);
+    // Not a .x5 midpoint: the contract fixes no tie-breaking rule.
+    expect(calcZoneDelta(ZONE_BASELINE_DEG.NA - 1.26, 'NA')).toBe(-1.3);
+    expect(calcZoneDelta(ZONE_BASELINE_DEG.NA + 0.44, 'NA')).toBe(0.4);
   });
 
   it('returns null for an unknown zone or a missing angle', () => {
