@@ -1,7 +1,9 @@
 import { createHash } from 'node:crypto';
 import { Router } from 'express';
 import { createTokenGuard } from '../middleware/verify-firebase-token.js';
+import { BAN_LOG, CLIP_DURATION_MS, compareBanTimeline } from './ban-log.js';
 import { EvidenceReel } from './model.js';
+import { buildTelemetry } from './telemetry.js';
 import { AppealSignature } from './signature-model.js';
 
 const DUPLICATE_KEY = 11000;
@@ -21,6 +23,34 @@ export function createReelsRouter({ verifyToken } = {}) {
       .sort({ createdAt: 1, _id: 1 })
       .lean();
     res.status(200).json(reels);
+  });
+
+  // Read-only endpoints for the WebMCP copilot (HW 2). A malformed id
+  // throws a CastError (400 through the error middleware).
+  router.get('/api/v2/reels/:id/telemetry', async (req, res) => {
+    const reel = await EvidenceReel.findById(req.params.id).lean();
+    if (!reel) return res.status(404).json({ error: 'Reel not found' });
+    res.status(200).json(buildTelemetry(reel));
+  });
+
+  router.get('/api/v2/reels/:id/ban-timeline', async (req, res) => {
+    const reel = await EvidenceReel.findById(req.params.id).lean();
+    if (!reel) return res.status(404).json({ error: 'Reel not found' });
+    const banLog = [...BAN_LOG[reel.player]].sort(
+      (a, b) => Date.parse(a.at) - Date.parse(b.at)
+    );
+    res.status(200).json({
+      reelId: String(reel._id),
+      player: reel.player,
+      banLog,
+      handcam: reel.recordedAt
+        ? {
+            recordedAt: reel.recordedAt.toISOString(),
+            durationMs: CLIP_DURATION_MS,
+          }
+        : null,
+      comparison: compareBanTimeline(banLog, reel.recordedAt),
+    });
   });
 
   // Insert the signature first; only a new one may touch the counter.

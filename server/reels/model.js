@@ -14,6 +14,8 @@ const evidenceReelSchema = new mongoose.Schema(
     fps: { type: Number, required: true, default: 60, min: 0 },
     verticalRecoilDeg: { type: Number, required: true },
     syncOffsetMs: { type: Number, default: 0 },
+    // When the handcam clip was recorded (HW 2 ban timeline).
+    recordedAt: { type: Date },
     endorsements: { type: Number, default: 0, min: 0 },
   },
   { timestamps: true }
