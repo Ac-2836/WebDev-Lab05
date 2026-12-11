@@ -57,7 +57,7 @@ the project id and Google's public certificates.
 | `PUSHER_SECRET` | from 2.2 **(secret)** |
 | `PUSHER_CLUSTER` | from 2.2 |
 | `FIREBASE_PROJECT_ID` | from 3.1 |
-| `VITE_API_URL` | empty (same origin) |
+| `VITE_API_URL` | do not add it: unset means same origin |
 | `VITE_PUSHER_KEY` | same as `PUSHER_KEY` |
 | `VITE_PUSHER_CLUSTER` | same as `PUSHER_CLUSTER` |
 | `VITE_FIREBASE_API_KEY` | from 3.2 |

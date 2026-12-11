@@ -269,3 +269,42 @@ in `data-expanded`.
 | POST without token / forged token | 401 / 401 |
 | Console | 0 errors, 0 warnings |
 | Secrets in git history (`git log --all -p`) | none: no `mongodb+srv` credentials, Pusher secret, private key or `.env` file; the only match is the placeholder in `docs/DEPLOYMENT.md` |
+
+## Production verification (H3.5)
+
+Deployed URL: <https://webdev-lab05-24520614.onrender.com> (Render free
+web service, Singapore; MongoDB Atlas M0 `Cluster0`, AWS Singapore; Pusher
+Channels `ap1`; Firebase project `webdev-lab05`). Deployed commit
+`44783d8`.
+
+| Check | Result |
+|---|---|
+| First deploy | build failed: `npm ci` rejected the lockfile under Render's npm 10 (AI Failure 08); fixed in `a1d9f3c`, second deploy live in 1 min 13 s |
+| Start log | `API listening on http://localhost:10000`, "Your service is live" |
+| `GET /api/health` | `{"status":"ok"}` |
+| `GET /api/v2/reels` | 200, the four case reels seeded into Atlas |
+| POST chat message without token / forged token | 401 / 401 |
+| POST appeal signature without token / forged token | 401 / 401 |
+| Google sign-in, real Firebase (popup, Chrome) | first try `auth/unauthorized-domain` (Render host not yet in Authorized domains); after adding it, signed in |
+| 20 messages `1`-`20` sent from a signed-in Chrome; watched from a second, signed-out browser | 20 `chat-message` frames in order on 1 WebSocket (`wss://ws-ap1.pusher.com`), never closed; 0 duplicates, 0 console errors. Delivery goes Atlas Change Stream -> Pusher, so this is also the Change Stream check |
+| Secrets in git history (`git log --all -p`) | none: no `mongodb+srv` credentials, `AIza` key, Pusher secret, private key or `.env` file |
+
+Lighthouse, default mobile and desktop presets, fresh Chrome profile per
+run, last of 3 runs (Performance / Accessibility / Best Practices / SEO):
+
+| Route | Mobile | Desktop |
+|---|---|---|
+| `/` (Evidence) | 99 / 100 / 100 / 100 | 99 / 100 / 100 / 100 |
+| `/?tab=reels` | 94 / 100 / 100 / 100 (LCP 2.9 s, video poster) | 100 / 100 / 100 / 100 |
+| `/?tab=chat` | 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 |
+
+CLS 0 on every run. Reports in `evidence/hw3/lighthouse-prod/`.
+
+Not checked on production:
+
+- Redirect sign-in with real Firebase (needs a browser that blocks
+  popups). The app (`onrender.com`) and `authDomain`
+  (`firebaseapp.com`) are on different sites, so Safari and Firefox may
+  drop the redirect result; popup sign-in is the main path.
+- The Change Stream reopen-after-error path (`retryMs`) was not forced on
+  Atlas; the service did restart cleanly across the two deploys.

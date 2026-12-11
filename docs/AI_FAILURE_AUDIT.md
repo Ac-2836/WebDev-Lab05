@@ -233,3 +233,27 @@
   and npm 11; a clean clone runs the exact Render build command under
   npm 10 (`npm ci --include=dev && npm run build`, `built in 611ms`);
   `npm test` 91/91.
+
+## HW 3 post-mortem: production deploy
+
+- **Outcome:** Live at <https://webdev-lab05-24520614.onrender.com>. On the
+  deployed URL: 20 messages on 1 WebSocket, 401 for missing and forged
+  tokens, Lighthouse Accessibility 100 on every tab and preset, no secret
+  in git history (details in `docs/VERIFICATION.md`, H3.5).
+- **What broke:** Two AI defects reached HW 3. Sign-in had no path when
+  popups are unavailable (Failure 07, found before deploy) and the
+  lockfile written by npm 11 was rejected by Render's npm 10 (Failure 08,
+  found by the first deploy). One setup step was missed by hand: the Render
+  host was not yet in Firebase Authorized domains, so the first sign-in
+  returned `auth/unauthorized-domain`.
+- **Why the local checks missed them:** Both defects depend on the
+  environment, not the code paths the tests cover: the browser's popup
+  support and the npm version on the build machine. The local dry run
+  used the same browser and the same npm as development.
+- **What held:** Same-origin serving needed no CORS or `VITE_API_URL`
+  change; the token guard, idempotent signatures and Change Stream to
+  Pusher pipeline behaved on Atlas and hosted Pusher exactly as on the
+  local replica set and soketi.
+- **Next time:** Run the build command with the host's npm
+  (`npx npm@10 ci`) before the first deploy, and add the host to the auth
+  provider's allowed domains in the same step that creates the service.
