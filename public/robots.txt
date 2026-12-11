@@ -1,0 +1,28 @@
+# Evidence Telemetry System: crawler permissions.
+# Pages and the agent directory are public; the JSON API is not for crawling.
+User-agent: *
+Allow: /
+Allow: /llms.txt
+Disallow: /api/
+
+# Opt out of AI model training.
+User-agent: GPTBot
+Disallow: /
+
+User-agent: ClaudeBot
+Disallow: /
+
+User-agent: CCBot
+Disallow: /
+
+User-agent: Google-Extended
+Disallow: /
+
+User-agent: Applebot-Extended
+Disallow: /
+
+User-agent: Bytespider
+Disallow: /
+
+User-agent: meta-externalagent
+Disallow: /

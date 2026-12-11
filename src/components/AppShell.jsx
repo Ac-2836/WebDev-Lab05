@@ -1,3 +1,4 @@
+import { useCopilotTools } from '../agent/useCopilotTools.js';
 import { useAppDispatch, useAppState } from '../context/AppProvider.jsx';
 import { useWebMcpTools } from '../hooks/useWebMcpTools.js';
 import { ChatWorkspace } from './ChatWorkspace.jsx';
@@ -16,6 +17,7 @@ export function AppShell() {
   const { theme, activeTab } = useAppState();
   const dispatch = useAppDispatch();
   useWebMcpTools();
+  useCopilotTools();
   const { Panel } = TABS.find((t) => t.id === activeTab) ?? TABS[0];
 
   return (

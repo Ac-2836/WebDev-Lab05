@@ -10,6 +10,8 @@ export const initialState = {
   pageSize: 6,
   messages: [],
   reelFilters: { player: '', stage: '' },
+  // Appeal staged by the WebMCP copilot; only the human can send it.
+  appealDraft: null,
 };
 
 // Pure: no I/O, no DOM, no mutation; unknown actions return the same object.
@@ -26,6 +28,10 @@ export function appReducer(state, action) {
       };
     case 'SET_REEL_FILTERS':
       return { ...state, reelFilters: action.filters };
+    case 'STAGE_APPEAL_DRAFT':
+      return { ...state, appealDraft: action.draft };
+    case 'CLEAR_APPEAL_DRAFT':
+      return { ...state, appealDraft: null };
     case 'SET_PAGE':
       return { ...state, currentPage: action.page };
     case 'SET_FILTER':

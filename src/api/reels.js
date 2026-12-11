@@ -22,3 +22,12 @@ export async function signReel(id) {
   if (res.status === 409) return { status: 'ALREADY' };
   return { status: 'SIGNED', reel: await readJson(res) };
 }
+
+// Read-only data for the WebMCP copilot (HW 2).
+export const fetchTelemetry = (id, signal) =>
+  fetch(`${API_URL}/api/v2/reels/${id}/telemetry`, { signal }).then(readJson);
+
+export const fetchBanTimeline = (id, signal) =>
+  fetch(`${API_URL}/api/v2/reels/${id}/ban-timeline`, { signal }).then(
+    readJson
+  );

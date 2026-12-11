@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from 'react';
 import { signInWithPopup, signOut } from 'firebase/auth';
 import { LogIn, LogOut, Send } from 'lucide-react';
+import { AppealDraftPanel } from '../agent/AppealDraftPanel.jsx';
 import { fetchMessages, postMessage } from '../api/chat.js';
 import { useAppDispatch, useAppState } from '../context/AppProvider.jsx';
 import { ROOMS, TEXT_MAX } from '../data/rooms.js';
@@ -80,6 +81,11 @@ export function ChatWorkspace() {
               </li>
             ))}
           </ol>
+          <AppealDraftPanel
+            roomId={activeRoom}
+            roomLabel={room.label}
+            signedIn={Boolean(user)}
+          />
           <Composer roomId={activeRoom} signedIn={Boolean(user)} />
         </article>
       </div>
