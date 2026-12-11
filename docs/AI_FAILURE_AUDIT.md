@@ -172,3 +172,40 @@
 - **Verification Evidence:** axe rerun: 0 violations at 375 px and 1350 px,
   dark and light; 0 `aside` elements on the tab; four groups named after
   their reels. `npm test` 57/57.
+
+## AI Failure 07 (HW 3): Google sign-in hangs where popups are unavailable
+
+- **AI Prompt:** Task 3.5 (In-class): Firebase v10 modular auth with
+  `signInWithPopup`; reused by HW 1 (H1.4) for the Endorse button.
+- **AI Generated Code:** `src/components/ChatWorkspace.jsx` (commit
+  `f311606`) and `src/components/ReelCard.jsx` (commit `858b9ea`) call
+  `signInWithPopup(auth, googleProvider)` with no fallback. Where a browser
+  cannot open the popup, sign-in either fails with `auth/popup-blocked`
+  shown as a raw error, or the page is replaced by the sign-in screen and
+  the result never reaches the app.
+- **Risk:** In-app browsers (links opened from Zalo or Messenger) and some
+  mobile browsers block popups, so those users can never sign in, chat or
+  endorse on the deployed site, with no useful message.
+- **Detection Method / DevTools Proof:** Found when opening the local
+  production build in the Claude desktop browser pane, which loads
+  `window.open` targets in the same tab: after picking an account the Auth
+  Emulator page showed "Auth Emulator Internal Error: No matching frame" and
+  the app stayed signed out. Reproduced in Chromium by making
+  `window.open` return `null` (a blocked popup): Firebase rejects with
+  `auth/popup-blocked` and nothing else happens.
+- **Engineering Refactor / Manual Fix:** `src/lib/sign-in.js`:
+  `signInWithGoogle()` tries the popup and falls back to
+  `signInWithRedirect` on `auth/popup-blocked` or
+  `auth/operation-not-supported-in-environment`; other errors (a closed
+  popup) still reach the caller. `AppShell` calls
+  `completeRedirectSignIn()` (`getRedirectResult`) once on load and shows
+  any redirect error in a `role="alert"` line. Chat and the Endorse
+  button use the helper (commit `2eca235`).
+- **Verification Evidence:** `src/lib/sign-in.test.js` 5/5 (popup user,
+  redirect on both codes, closed popup rethrown, redirect result and its
+  error); `npm test` 91/91. Chromium with `window.open` returning
+  `null`: Chat -> emulator sign-in page -> back to `?tab=chat` signed in;
+  Reels Endorse -> back to `?tab=reels` signed in, next click "Endorsed 1".
+  Normal popup sign-in unchanged, 0 console errors. The Claude browser pane
+  itself still cannot complete a popup started there, because it never
+  raises `auth/popup-blocked`; regular browsers are not affected.
