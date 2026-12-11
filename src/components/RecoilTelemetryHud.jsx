@@ -13,8 +13,14 @@ export function RecoilTelemetryHud({ telemetry, zone }) {
   );
   const badgeState = telemetryBadge(fps);
 
+  // A named group, not a landmark: one per reel would flood the landmark
+  // list with identical "Recoil telemetry" entries.
   return (
-    <aside className={styles.hud} aria-label='Recoil telemetry'>
+    <div
+      className={styles.hud}
+      role='group'
+      aria-label={`Recoil telemetry: ${telemetry.title}`}
+    >
       <p className={`${styles.badge} ${styles[badgeState]}`}>{badgeState}</p>
       <dl className={styles.metrics}>
         <dt>fps</dt>
@@ -28,6 +34,6 @@ export function RecoilTelemetryHud({ telemetry, zone }) {
           {regionalVariance === null ? 'n/a' : `${signed(regionalVariance)}°`}
         </dd>
       </dl>
-    </aside>
+    </div>
   );
 }
