@@ -94,3 +94,69 @@ Logged in `docs/AI_FAILURE_AUDIT.md`:
   duplicates by `_id`.
 - `public/llms.txt` states rate limits that the demo server does not enforce
   yet.
+
+---
+
+# Homework 1: Telemetry Reels Platform
+
+Checked on branch `hw1/telemetry-reels` against the production build and
+the same local stack (MongoDB replica set, soketi, Firebase Auth Emulator).
+Evidence in `evidence/hw1/`.
+
+## Automated tests
+
+`npm test`: 57 tests in 9 files, all green. New for HW 1:
+`server/reels/signatures-api.test.js` (8, red before H1.4),
+`src/components/telemetry.test.js` (6, red before H1.6),
+`src/context/url-state.test.jsx` (9) and two reducer / seed cases.
+
+## Idempotent signatures on the real API (emulator tokens)
+
+| Check | Result |
+|---|---|
+| No token / forged token | 401 / 401 |
+| First signature of a voter | 201, endorsements 0 -> 1 |
+| Same voter again | 409 "Already signed", no increment |
+| 20 parallel requests from a second voter | 1 x 201, 19 x 409 |
+| Signatures stored after both voters | 2; counter 2 |
+| Old `PATCH /api/v2/reels/:id/endorse` | 404 (route removed) |
+| Unknown reel / malformed id | 404 / 400 |
+| Unique index | `reelId_1_voterHash_1`, unique, built at start-up |
+
+## Browser checks (production build)
+
+| Check | Result |
+|---|---|
+| Deep link `/?tab=reels&player=tanvuu` | Reels tab active, "2 of 4 reels", Player select shows TanVuu |
+| Stage filter grand-final | URL `?tab=reels&player=tanvuu&stage=grand-final`, "1 of 4 reels", no new history entry |
+| Tab change then Back | `?tab=evidence`, Back returns to Reels |
+| HUD badges (fps 59.8 / 57.1 / 60 / 53.4) | NOMINAL / MARGINAL / NOMINAL / DESYNC, zone deltas +0.7° / -0.7° / +0.8° / +3.7° |
+| Autoplay | exactly one video playing |
+| Endorse while signed out | Auth Emulator popup; after sign-in the button reads "Endorsed" and is disabled |
+| Reload and endorse again | "You have already endorsed this reel." (the 409 shows as a network line in the console, nothing else) |
+| axe-core 4.14.1, Reels tab, 375 / 1350 px, dark / light | 0 violations (after AI Failure 06) |
+| Layout | no horizontal scroll, page overflow 0 px |
+
+## Lighthouse (3 runs per preset, fresh profile each)
+
+| Route | Mobile | Desktop |
+|---|---|---|
+| `/?tab=reels` | 99/100/100 (LCP 1.8 s, CLS 0, TBT 60 ms) | 100/100/100 (LCP 0.5 s, CLS 0, TBT 0 ms) |
+| `/` (Evidence) | 100/100/100 (LCP 1.5 s, TBT 10 ms) | 100/100/100 (LCP 0.4 s) |
+
+The mobile Performance point on Reels is mostly the cross-origin API
+(`uses-rel-preconnect`, 120 ms); in production the API is same-origin.
+
+## Defects found and fixed
+
+| # | Defect | Fix commit |
+|---|---|---|
+| 05 | Zone delta test assumed a rounding rule at a .x5 midpoint | `d256cf9` |
+| 06 | One identical `aside` landmark per reel (axe `landmark-unique`) | `59b144b` |
+
+## Known limits
+
+- Slide 30 fingerprints `sha256(ip + uid)`: the same account on another
+  network (new IP) can sign again. Kept as specified.
+- Clearing a filter keeps the reel that was on screen in view (browser
+  scroll anchoring) rather than jumping back to the first reel.
