@@ -209,3 +209,27 @@
   Normal popup sign-in unchanged, 0 console errors. The Claude browser pane
   itself still cannot complete a popup started there, because it never
   raises `auth/popup-blocked`; regular browsers are not affected.
+
+## AI Failure 08 (HW 3): Lockfile rejected by `npm ci` on Render
+
+- **AI Prompt:** Task H3.3: deploy one Render web service with build
+  command `npm ci --include=dev && npm run build`.
+- **AI Generated Code:** `package-lock.json` (commit `675035e`, written by
+  the local npm 11.5.2) and the build command in `docs/DEPLOYMENT.md`
+  (commit `f80f5dc`). Render's Node 22.24.0 ships npm 10, which expects
+  lock entries for the optional peer `gcp-metadata@5` of the `mongodb`
+  driver and its sub-dependencies; npm 11 had left them out.
+- **Risk:** The first deploy fails at the install step, so nothing is
+  published; local `npm ci` with npm 11 passed and hid the problem.
+- **Detection Method / DevTools Proof:** Render build log: `npm error code
+  EUSAGE ... package.json and package-lock.json ... are in sync` with
+  `Missing: gcp-metadata@5.3.0 from lock file` and 8 more packages.
+  Reproduced locally with `npx npm@10 ci --dry-run --include=dev` on a
+  copy of the two files: same error.
+- **Engineering Refactor / Manual Fix:** Regenerated the lockfile with
+  `npx npm@10 install --package-lock-only` (commit `a1d9f3c`): 128 added
+  lines, no installed version changed.
+- **Verification Evidence:** `npm ci --dry-run` passes with both npm 10
+  and npm 11; a clean clone runs the exact Render build command under
+  npm 10 (`npm ci --include=dev && npm run build`, `built in 611ms`);
+  `npm test` 91/91.
