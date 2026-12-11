@@ -125,3 +125,27 @@
 - **Verification Evidence:** `npm test` 35/35. Three consecutive
   `GET /api/v2/reels` calls on the restarted API return the seed order
   (Erangel, Miramar, M416, Beryl).
+
+## AI Failure 05 (HW 1): Zone delta test assumed a rounding rule at a .x5 midpoint
+
+- **AI Prompt:** Task H1.5: fail test for `calcZoneDelta(deg, zone)`,
+  "deg minus the zone baseline, rounded to 0.1 degree".
+- **AI Generated Code:** `src/components/telemetry.test.js` (commit
+  `7efc496`) expected
+  `calcZoneDelta(ZONE_BASELINE_DEG.NA - 1.25, 'NA')` to be `-1.3`. The
+  value sits exactly on a rounding midpoint (-12.5 tenths), and the test
+  silently assumed "round half away from zero", a rule the contract never
+  states.
+- **Risk:** The test cannot tell a correct implementation from a wrong one:
+  `Math.round` (half towards +infinity, the documented JS behaviour) gives
+  `-1.2`, so a correct `calcZoneDelta` fails, and anyone "fixing" it would
+  bend the implementation to an unstated rule.
+- **Detection Method / DevTools Proof:** Found while implementing H1.6:
+  5/6 telemetry tests green, 1 red with `expected -1.2 to be -1.3`.
+  `node -e` check: `(15.2 - 1.25) - 15.2` is exactly `-1.25`,
+  `Math.round(-12.5) / 10` is `-1.2`.
+- **Engineering Refactor / Manual Fix:** The test uses values away from a
+  midpoint (`-1.26` -> `-1.3`, `+0.44` -> `+0.4`) and says why in a
+  comment; the implementation keeps `Math.round` (commit `d256cf9`).
+- **Verification Evidence:** `npm test`: telemetry 6/6 and the full suite
+  green after the HUD commit `21fef70`.
