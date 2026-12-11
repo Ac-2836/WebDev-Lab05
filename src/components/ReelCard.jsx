@@ -3,6 +3,7 @@ import { signInWithPopup } from 'firebase/auth';
 import { Pause, Play, ThumbsUp } from 'lucide-react';
 import { signReel } from '../api/reels.js';
 import { auth, googleProvider } from '../lib/firebase.js';
+import { RecoilTelemetryHud } from './RecoilTelemetryHud.jsx';
 import styles from './Reels.module.css';
 
 export function ReelCard({ reel }) {
@@ -53,9 +54,9 @@ export function ReelCard({ reel }) {
   };
   const signed = send.status === 'SIGNED' || send.status === 'ALREADY';
 
-  const ticker = `${reel.title} • ${reel.fps} FPS • vertical recoil ${
-    reel.verticalRecoilDeg
-  }° • #JusticeForHimassTanVuu • `;
+  const ticker = `${reel.title} • ${reel.player} • ${reel.stage} • ${
+    reel.zone
+  } server • #JusticeForHimassTanVuu • `;
 
   return (
     <article ref={containerRef} className={styles.reel} aria-label={reel.title}>
@@ -76,6 +77,7 @@ export function ReelCard({ reel }) {
           <span>{ticker}</span>
         </p>
       </div>
+      <RecoilTelemetryHud telemetry={reel} zone={reel.zone} />
       <h3 className={styles.title}>{reel.title}</h3>
       <p className={styles.actions}>
         <button

@@ -1,0 +1,52 @@
+/* Solid backing so the text keeps 4.5:1 over any video frame. */
+.hud {
+  position: absolute;
+  top: 2.75rem;
+  left: 0.75rem;
+  max-width: calc(100% - 1.5rem);
+  padding: 0.5rem 0.75rem;
+  border-radius: 8px;
+  background: rgb(0 0 0 / 78%);
+  color: #fff;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.badge {
+  display: inline-block;
+  margin: 0 0 0.35rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 4px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #fff;
+}
+
+/* Badge state is spelled out in text; colour only repeats it. */
+.NOMINAL {
+  background: #146c2e;
+}
+
+.MARGINAL {
+  background: #8a4b00;
+}
+
+.DESYNC {
+  background: #a3161a;
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: max-content max-content;
+  gap: 0.1rem 0.75rem;
+  margin: 0;
+}
+
+.metrics dt {
+  color: #d0d6df;
+}
+
+.metrics dd {
+  margin: 0;
+  text-align: right;
+}
