@@ -8,9 +8,39 @@
   gap: 1rem;
 }
 
-@container chatWorkspace (min-width: 720px) {
+/* Wide container: rooms as a sidebar next to the conversation. */
+@container chatWorkspace (min-width: 601px) {
   .layout {
     grid-template-columns: minmax(220px, 1fr) 3fr;
+  }
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.drawerToggle {
+  display: none;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  min-width: 44px;
+}
+
+/* Slide 32: stacked drawer at 600 px and below, opened by the toggle. */
+@container chatWorkspace (max-width: 600px) {
+  .drawerToggle {
+    display: inline-flex;
+  }
+
+  .drawer {
+    display: none;
+  }
+
+  .drawer[data-expanded='true'] {
+    display: block;
   }
 }
 
@@ -23,9 +53,16 @@
   list-style: none;
 }
 
-@container chatWorkspace (min-width: 720px) {
+@container chatWorkspace (min-width: 601px) {
   .rooms {
     flex-direction: column;
+  }
+}
+
+@container chatWorkspace (max-width: 600px) {
+  .rooms {
+    flex-direction: column;
+    margin: 0;
   }
 }
 
