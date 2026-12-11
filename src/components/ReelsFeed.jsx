@@ -24,6 +24,10 @@ export function ReelsFeed() {
       aria-busy={load.status === 'LOADING'}
     >
       <h2 id='reels-heading'>Handcam POV reels</h2>
+      <p className={styles.note}>
+        Fictional training case (ban timeline of 23 Sep 2026), not real
+        records.
+      </p>
       {load.status === 'ERROR' && (
         <p role='alert'>Could not load reels: {load.error}</p>
       )}
