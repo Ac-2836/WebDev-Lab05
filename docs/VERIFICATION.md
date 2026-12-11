@@ -216,3 +216,56 @@ by the sign-in button; the chat layout is reworked in HW 3.
   `/favicon.ico` (plain-text pages have no inline icon), which logs one 404.
 - Slide 31's `@webmcp/runtime` package does not exist on npm (404), so
   `client` comes from `execute(input, client)` as in the In-class tools.
+
+---
+
+# Homework 3: Multi-Room Real-Time Chat & Production Deploy
+
+Evidence in `evidence/hw3/`. The checks below ran before deployment on the
+production build served by Express itself (`SERVE_CLIENT=true`, port 3001,
+one origin) with the local stack. The checks on the deployed URL (Task
+H3.5) are added after the Render deploy.
+
+## Automated tests
+
+`npm test`: 86 tests in 13 files, all green. New for HW 3:
+`server/app.test.js` (health route, client build served, JSON 404 for
+unknown API paths).
+
+## Room drawer (H3.1)
+
+| Check | Result |
+|---|---|
+| 375 px | toggle "Rooms: Community Appeal Hub" visible, 328 x 44 px; drawer hidden; `aria-controls` points at the drawer |
+| Open | `aria-expanded="true"`, drawer shown |
+| Pick "Hẹn Hò Nhưng Không Yêu" | room switched, drawer closed, focus back on the toggle |
+| Escape inside the drawer | drawer closed, focus back on the toggle |
+| 1280 px | sidebar, no toggle |
+| Breakpoint | container 584.8 px: drawer; 601.6 px: sidebar |
+
+The slide puts `aria-expanded` on the drawer itself; a `nav` may not carry
+it, so the toggle carries `aria-expanded` and the drawer mirrors the state
+in `data-expanded`.
+
+## Bubbles and targets (H3.2)
+
+| Check | Result |
+|---|---|
+| Bubble text / meta contrast, dark (`#161F30`, `#F8FAFC`) | 15.77:1 / 10.01:1 |
+| Bubble text / meta contrast, light | 14.98:1 / 6.88:1 |
+| Visible buttons under 44 px | none (375 and 1350 px, both themes) |
+| axe-core, Chat tab, 375 / 1350 px, dark / light | 0 violations |
+| Lighthouse `/?tab=chat` (Vite preview) | mobile 99/100/100, CLS 0 (was 0.013); desktop 100/100/100 |
+
+## Local production dry run (H3.3)
+
+| Check | Result |
+|---|---|
+| `GET /api/health` | `{"status":"ok"}` |
+| API host seen by the page | `localhost:3001` only (same origin, no `VITE_API_URL`) |
+| `GET /api/nope` | 404 JSON |
+| `/robots.txt` from the Express build | served, disallows `/api/` |
+| 20 messages after Google sign-in (Auth Emulator) | 20 `chat-message` frames on 1 WebSocket, still open; 0 duplicates |
+| POST without token / forged token | 401 / 401 |
+| Console | 0 errors, 0 warnings |
+| Secrets in git history (`git log --all -p`) | none: no `mongodb+srv` credentials, Pusher secret, private key or `.env` file; the only match is the placeholder in `docs/DEPLOYMENT.md` |
