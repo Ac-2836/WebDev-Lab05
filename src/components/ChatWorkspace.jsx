@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { signInWithPopup, signOut } from 'firebase/auth';
+import { signOut } from 'firebase/auth';
 import { LogIn, LogOut, Menu, Send } from 'lucide-react';
 import { AppealDraftPanel } from '../agent/AppealDraftPanel.jsx';
 import { fetchMessages, postMessage } from '../api/chat.js';
@@ -7,7 +7,8 @@ import { useAppDispatch, useAppState } from '../context/AppProvider.jsx';
 import { ROOMS, TEXT_MAX } from '../data/rooms.js';
 import { useAuthUser } from '../hooks/useAuthUser.js';
 import { useRealtimeRoom } from '../hooks/useRealtimeRoom.js';
-import { auth, googleProvider } from '../lib/firebase.js';
+import { auth } from '../lib/firebase.js';
+import { signInWithGoogle } from '../lib/sign-in.js';
 import styles from './ChatWorkspace.module.css';
 
 export function ChatWorkspace() {
@@ -148,10 +149,7 @@ function AuthPanel({ user }) {
     );
   }
 
-  const signIn = () =>
-    signInWithPopup(auth, googleProvider).catch((err) =>
-      setError(err.message)
-    );
+  const signIn = () => signInWithGoogle().catch((err) => setError(err.message));
 
   return (
     <p className={styles.auth}>

@@ -1,6 +1,8 @@
 import { useCopilotTools } from '../agent/useCopilotTools.js';
+import { useEffect, useState } from 'react';
 import { useAppDispatch, useAppState } from '../context/AppProvider.jsx';
 import { useWebMcpTools } from '../hooks/useWebMcpTools.js';
+import { completeRedirectSignIn } from '../lib/sign-in.js';
 import { ChatWorkspace } from './ChatWorkspace.jsx';
 import { EvidenceGrid } from './EvidenceGrid.jsx';
 import { ReelsFeed } from './ReelsFeed.jsx';
@@ -18,6 +20,12 @@ export function AppShell() {
   const dispatch = useAppDispatch();
   useWebMcpTools();
   useCopilotTools();
+  const [signInError, setSignInError] = useState('');
+
+  // Finishes a redirect sign-in (popup fallback) from any tab.
+  useEffect(() => {
+    completeRedirectSignIn().catch((err) => setSignInError(err.message));
+  }, []);
   const { Panel } = TABS.find((t) => t.id === activeTab) ?? TABS[0];
 
   return (
@@ -42,6 +50,11 @@ export function AppShell() {
         <ThemeToggle theme={theme} />
       </header>
       <main>
+        {signInError && (
+          <p role='alert' className={styles.alert}>
+            Sign-in failed: {signInError}
+          </p>
+        )}
         <Panel />
       </main>
     </>

@@ -32,3 +32,10 @@
 .header > button {
   margin-left: auto;
 }
+
+.alert {
+  margin: 0 0 1rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--danger);
+  border-radius: 6px;
+}

@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { signInWithPopup } from 'firebase/auth';
 import { Pause, Play, ThumbsUp } from 'lucide-react';
 import { signReel } from '../api/reels.js';
-import { auth, googleProvider } from '../lib/firebase.js';
+import { auth } from '../lib/firebase.js';
+import { signInWithGoogle } from '../lib/sign-in.js';
 import { RecoilTelemetryHud } from './RecoilTelemetryHud.jsx';
 import styles from './Reels.module.css';
 
@@ -42,8 +42,9 @@ export function ReelCard({ reel }) {
   const handleEndorse = async () => {
     setSend({ status: 'SENDING' });
     try {
-      // Signing needs an account: the popup opens from this click.
-      if (!auth.currentUser) await signInWithPopup(auth, googleProvider);
+      // Signing needs an account: sign-in starts from this click (popup,
+      // or a redirect where popups are blocked).
+      if (!auth.currentUser) await signInWithGoogle();
       const result = await signReel(reel._id);
       // The server's atomic count is the truth, so show what it returns.
       if (result.reel) setEndorsements(result.reel.endorsements);
