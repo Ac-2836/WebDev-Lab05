@@ -1,4 +1,5 @@
 import { initializeApp } from 'firebase-admin/app';
+import { fileURLToPath } from 'node:url';
 import Pusher from 'pusher';
 import { createApp } from './app.js';
 import { watchMessages } from './chat/change-stream.js';
@@ -27,23 +28,35 @@ const pusher = new Pusher({
   key: process.env.PUSHER_KEY,
   secret: process.env.PUSHER_SECRET,
   cluster: process.env.PUSHER_CLUSTER ?? 'mt1',
-  // Host/port point at local soketi; leave unset for hosted Pusher.
-  host: process.env.PUSHER_HOST,
-  port: process.env.PUSHER_PORT,
   useTLS: process.env.PUSHER_USE_TLS !== 'false',
+  // Host/port only for a local soketi; hosted Pusher uses the cluster.
+  ...(process.env.PUSHER_HOST && {
+    host: process.env.PUSHER_HOST,
+    port: process.env.PUSHER_PORT,
+  }),
 });
 const stopWatching = watchMessages({ pusher });
+
+// SERVE_CLIENT=true (Render): the same service serves the Vite build.
+const staticDir =
+  process.env.SERVE_CLIENT === 'true'
+    ? fileURLToPath(new URL('../dist', import.meta.url))
+    : undefined;
 
 const app = createApp({
   clientOrigin: CLIENT_ORIGIN,
   routers: [createReelsRouter(), createChatRouter()],
+  staticDir,
 });
 const server = app.listen(Number(PORT), () => {
   console.log(`API listening on http://localhost:${PORT}`);
 });
 
-process.on('SIGINT', async () => {
-  server.close();
-  await stopWatching();
-  process.exit(0);
-});
+// Render sends SIGTERM on deploys and restarts; Ctrl+C sends SIGINT.
+for (const signal of ['SIGINT', 'SIGTERM']) {
+  process.on(signal, async () => {
+    server.close();
+    await stopWatching();
+    process.exit(0);
+  });
+}

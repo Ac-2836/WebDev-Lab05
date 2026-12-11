@@ -1,6 +1,6 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { signInWithPopup, signOut } from 'firebase/auth';
-import { LogIn, LogOut, Send } from 'lucide-react';
+import { LogIn, LogOut, Menu, Send } from 'lucide-react';
 import { AppealDraftPanel } from '../agent/AppealDraftPanel.jsx';
 import { fetchMessages, postMessage } from '../api/chat.js';
 import { useAppDispatch, useAppState } from '../context/AppProvider.jsx';
@@ -9,7 +9,6 @@ import { useAuthUser } from '../hooks/useAuthUser.js';
 import { useRealtimeRoom } from '../hooks/useRealtimeRoom.js';
 import { auth, googleProvider } from '../lib/firebase.js';
 import styles from './ChatWorkspace.module.css';
-
 
 export function ChatWorkspace() {
   const { activeRoom, messages } = useAppState();
@@ -40,22 +39,10 @@ export function ChatWorkspace() {
     <section className={styles.workspace} aria-labelledby='chat-heading'>
       <h2 id='chat-heading'>Real-time chat</h2>
       <div className={styles.layout}>
-        <nav aria-label='Rooms'>
-          <ul className={styles.rooms}>
-            {ROOMS.map((r) => (
-              <li key={r.id}>
-                <button
-                  type='button'
-                  aria-pressed={r.id === activeRoom}
-                  onClick={() => dispatch({ type: 'SET_ROOM', roomId: r.id })}
-                >
-                  {r.label}
-                </button>
-              </li>
-            ))}
-          </ul>
+        <div className={styles.side}>
           <AuthPanel user={user} />
-        </nav>
+          <RoomDrawer room={room} />
+        </div>
         <article className={styles.room} aria-labelledby='room-heading'>
           <h3 id='room-heading'>{room.label}</h3>
           {load.status === 'ERROR' && (
@@ -93,9 +80,73 @@ export function ChatWorkspace() {
   );
 }
 
+// Slide 32: below 600 px of the chat container the room list becomes a
+// drawer behind a toggle. aria-expanded belongs on the toggle (a nav may
+// not carry it), so the drawer mirrors the state in data-expanded.
+function RoomDrawer({ room }) {
+  const { activeRoom } = useAppState();
+  const dispatch = useAppDispatch();
+  const [open, setOpen] = useState(false);
+  const toggleRef = useRef(null);
+  const drawerId = useId();
+
+  const close = () => {
+    setOpen(false);
+    toggleRef.current?.focus();
+  };
+  const pick = (roomId) => {
+    dispatch({ type: 'SET_ROOM', roomId });
+    close();
+  };
+
+  return (
+    <>
+      <button
+        ref={toggleRef}
+        type='button'
+        className={styles.drawerToggle}
+        aria-expanded={open}
+        aria-controls={drawerId}
+        onClick={() => setOpen((o) => !o)}
+      >
+        <Menu aria-hidden='true' /> Rooms: {room.label}
+      </button>
+      <nav
+        id={drawerId}
+        className={styles.drawer}
+        data-expanded={open}
+        aria-label='Rooms'
+        onKeyDown={(e) => {
+          if (e.key === 'Escape' && open) close();
+        }}
+      >
+        <ul className={styles.rooms}>
+          {ROOMS.map((r) => (
+            <li key={r.id}>
+              <button
+                type='button'
+                aria-pressed={r.id === activeRoom}
+                onClick={() => pick(r.id)}
+              >
+                {r.label}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </>
+  );
+}
+
 function AuthPanel({ user }) {
   const [error, setError] = useState('');
-  if (user === undefined) return <p aria-busy='true'>Checking sign-in…</p>;
+  if (user === undefined) {
+    return (
+      <p className={styles.auth} aria-busy='true'>
+        Checking sign-in…
+      </p>
+    );
+  }
 
   const signIn = () =>
     signInWithPopup(auth, googleProvider).catch((err) =>

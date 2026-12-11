@@ -15,6 +15,10 @@
   --accent: #7cc4ff;
   --on-accent: #0b1520;
   --danger: #ff9b9b;
+  /* Chat bubbles, slide 32: #161F30 with #F8FAFC text. */
+  --bubble-bg: #161f30;
+  --bubble-text: #f8fafc;
+  --bubble-meta: #c3cad6;
 }
 
 :root[data-theme='light'] {
@@ -27,6 +31,9 @@
   --accent: #0b5cad;
   --on-accent: #ffffff;
   --danger: #a3161a;
+  --bubble-bg: #e6ecf5;
+  --bubble-text: #15181d;
+  --bubble-meta: #46505e;
 }
 
 body {
