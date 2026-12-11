@@ -1,16 +1,54 @@
 import { EvidenceReel } from './model.js';
 
+// Fictional training case (ban timeline of 2026-09-23), not real records.
 const REELS = [
-  { title: 'Himass handcam POV, Erangel final circle', verticalRecoilDeg: 2.4 },
-  { title: 'TanVuu handcam POV, Miramar compound', verticalRecoilDeg: 2.1 },
-  { title: 'Himass M416 spray telemetry', fps: 144, verticalRecoilDeg: 1.9 },
-  { title: 'TanVuu Beryl burst, handcam sync', verticalRecoilDeg: 3.2 },
+  {
+    title: 'Himass handcam POV, Erangel final circle',
+    player: 'himass',
+    stage: 'grand-final',
+    zone: 'SEA',
+    fps: 59.8,
+    verticalRecoilDeg: 14.2,
+    syncOffsetMs: 0,
+  },
+  {
+    title: 'TanVuu handcam POV, Miramar compound',
+    player: 'tanvuu',
+    stage: 'semi-final',
+    zone: 'SEA',
+    fps: 57.1,
+    verticalRecoilDeg: 12.8,
+    syncOffsetMs: 18,
+  },
+  {
+    title: 'Himass M416 spray telemetry',
+    player: 'himass',
+    stage: 'group-stage',
+    zone: 'EU',
+    fps: 60,
+    verticalRecoilDeg: 15.6,
+    syncOffsetMs: 4,
+  },
+  {
+    title: 'TanVuu Beryl burst, handcam sync',
+    player: 'tanvuu',
+    stage: 'grand-final',
+    zone: 'NA',
+    fps: 53.4,
+    verticalRecoilDeg: 18.9,
+    syncOffsetMs: 46,
+  },
 ];
 
-// Idempotent: inserts the sample reels only into an empty collection.
+// Idempotent upsert keyed by videoUrl: older reels gain the telemetry
+// fields, endorsements are never reset.
 export async function seedReels() {
-  if (await EvidenceReel.exists({})) return;
-  await EvidenceReel.insertMany(
-    REELS.map((r, i) => ({ ...r, videoUrl: `/reels/reel-${i + 1}.webm` }))
-  );
+  for (const [i, reel] of REELS.entries()) {
+    const videoUrl = `/reels/reel-${i + 1}.webm`;
+    await EvidenceReel.updateOne(
+      { videoUrl },
+      { $set: { ...reel, videoUrl } },
+      { upsert: true, runValidators: true }
+    );
+  }
 }

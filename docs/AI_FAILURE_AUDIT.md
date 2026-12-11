@@ -125,3 +125,50 @@
 - **Verification Evidence:** `npm test` 35/35. Three consecutive
   `GET /api/v2/reels` calls on the restarted API return the seed order
   (Erangel, Miramar, M416, Beryl).
+
+## AI Failure 05 (HW 1): Zone delta test assumed a rounding rule at a .x5 midpoint
+
+- **AI Prompt:** Task H1.5: fail test for `calcZoneDelta(deg, zone)`,
+  "deg minus the zone baseline, rounded to 0.1 degree".
+- **AI Generated Code:** `src/components/telemetry.test.js` (commit
+  `7efc496`) expected
+  `calcZoneDelta(ZONE_BASELINE_DEG.NA - 1.25, 'NA')` to be `-1.3`. The
+  value sits exactly on a rounding midpoint (-12.5 tenths), and the test
+  silently assumed "round half away from zero", a rule the contract never
+  states.
+- **Risk:** The test cannot tell a correct implementation from a wrong one:
+  `Math.round` (half towards +infinity, the documented JS behaviour) gives
+  `-1.2`, so a correct `calcZoneDelta` fails, and anyone "fixing" it would
+  bend the implementation to an unstated rule.
+- **Detection Method / DevTools Proof:** Found while implementing H1.6:
+  5/6 telemetry tests green, 1 red with `expected -1.2 to be -1.3`.
+  `node -e` check: `(15.2 - 1.25) - 15.2` is exactly `-1.25`,
+  `Math.round(-12.5) / 10` is `-1.2`.
+- **Engineering Refactor / Manual Fix:** The test uses values away from a
+  midpoint (`-1.26` -> `-1.3`, `+0.44` -> `+0.4`) and says why in a
+  comment; the implementation keeps `Math.round` (commit `d256cf9`).
+- **Verification Evidence:** `npm test`: telemetry 6/6 and the full suite
+  green after the HUD commit `21fef70`.
+
+## AI Failure 06 (HW 1): One identical complementary landmark per reel
+
+- **AI Prompt:** Task H1.6: `RecoilTelemetryHud` overlay per slide 30,
+  WCAG 2.2 AA.
+- **AI Generated Code:** `src/components/RecoilTelemetryHud.jsx` (commit
+  `21fef70`) wrapped every HUD in `<aside aria-label='Recoil telemetry'>`.
+  The feed renders one HUD per reel, so the page held four complementary
+  landmarks with the same name.
+- **Risk:** Screen-reader users navigating by landmark get four identical
+  "Recoil telemetry" entries with no way to tell which reel each belongs
+  to; the WCAG 2.2 AA target of the rubric is missed on the Reels tab.
+- **Detection Method / DevTools Proof:** Found during Task H1.8: axe-core
+  4.14.1 on `/?tab=reels` (production build) reported
+  `landmark-unique (moderate)` on `article:nth-child(1) > aside` at 375 px
+  and 1350 px, dark and light theme.
+- **Engineering Refactor / Manual Fix:** The HUD is a named group, not a
+  landmark: `<div role='group'>` with the accessible name
+  `Recoil telemetry: <reel title>`
+  (commit `59b144b`).
+- **Verification Evidence:** axe rerun: 0 violations at 375 px and 1350 px,
+  dark and light; 0 `aside` elements on the tab; four groups named after
+  their reels. `npm test` 57/57.

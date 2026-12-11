@@ -56,3 +56,15 @@ describe('appReducer', () => {
     expect(appReducer(initialState, { type: 'NOPE' })).toBe(initialState);
   });
 });
+
+describe('appReducer reel filters', () => {
+  it('sets one filter and keeps the other', () => {
+    const one = appReducer(initialState, {
+      type: 'SET_REEL_FILTER',
+      key: 'player',
+      value: 'himass',
+    });
+    expect(one.reelFilters).toEqual({ player: 'himass', stage: '' });
+    expect(initialState.reelFilters).toEqual({ player: '', stage: '' });
+  });
+});

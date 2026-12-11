@@ -3,6 +3,8 @@ import express from 'express';
 
 export function createApp({ clientOrigin, routers = [] }) {
   const app = express();
+  // Behind Render's proxy: req.ip is the client, not the load balancer.
+  app.set('trust proxy', 1);
   app.use(cors({ origin: clientOrigin }));
   app.use(express.json());
   routers.forEach((router) => app.use(router));

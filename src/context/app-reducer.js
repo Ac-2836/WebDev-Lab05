@@ -9,6 +9,7 @@ export const initialState = {
   currentPage: 1,
   pageSize: 6,
   messages: [],
+  reelFilters: { player: '', stage: '' },
 };
 
 // Pure: no I/O, no DOM, no mutation; unknown actions return the same object.
@@ -18,6 +19,13 @@ export function appReducer(state, action) {
       return { ...state, theme: state.theme === 'dark' ? 'light' : 'dark' };
     case 'SET_TAB':
       return { ...state, activeTab: action.tab };
+    case 'SET_REEL_FILTER':
+      return {
+        ...state,
+        reelFilters: { ...state.reelFilters, [action.key]: action.value },
+      };
+    case 'SET_REEL_FILTERS':
+      return { ...state, reelFilters: action.filters };
     case 'SET_PAGE':
       return { ...state, currentPage: action.page };
     case 'SET_FILTER':

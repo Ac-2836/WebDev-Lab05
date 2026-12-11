@@ -6,6 +6,7 @@ import { createChatRouter } from './chat/routes.js';
 import { connectMongo } from './db-connect.js';
 import { createReelsRouter } from './reels/routes.js';
 import { seedReels } from './reels/seed.js';
+import { AppealSignature } from './reels/signature-model.js';
 
 const { PORT, CLIENT_ORIGIN, MONGODB_URI } = process.env;
 if (!PORT || !CLIENT_ORIGIN) {
@@ -18,6 +19,8 @@ initializeApp({ projectId: process.env.FIREBASE_PROJECT_ID });
 
 await connectMongo(MONGODB_URI);
 await seedReels();
+// Build the unique index before the first signature can race past it.
+await AppealSignature.init();
 
 const pusher = new Pusher({
   appId: process.env.PUSHER_APP_ID,
