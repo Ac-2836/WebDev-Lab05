@@ -140,7 +140,13 @@ function RoomDrawer({ room }) {
 
 function AuthPanel({ user }) {
   const [error, setError] = useState('');
-  if (user === undefined) return <p aria-busy='true'>Checking sign-in…</p>;
+  if (user === undefined) {
+    return (
+      <p className={styles.auth} aria-busy='true'>
+        Checking sign-in…
+      </p>
+    );
+  }
 
   const signIn = () =>
     signInWithPopup(auth, googleProvider).catch((err) =>
